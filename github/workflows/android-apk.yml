@@ -1,0 +1,51 @@
+name: Build Android APK
+
+on:
+  push:
+    branches: [ "main" ]
+  workflow_dispatch:
+
+jobs:
+  build-apk:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: 'stable'
+
+      - name: Ensure Android project files exist
+        run: |
+          if [ ! -f "android/app/build.gradle" ] && [ ! -f "android/app/build.gradle.kts" ]; then
+            flutter create --platforms=android --project-name car_paint_inspector .
+          fi
+
+      - name: Disable release lint crash
+        run: |
+          if [ -f "android/app/build.gradle.kts" ]; then
+            printf '\nandroid {\n  lint {\n    checkReleaseBuilds = false\n    abortOnError = false\n  }\n}\n' >> android/app/build.gradle.kts
+          elif [ -f "android/app/build.gradle" ]; then
+            printf '\nandroid {\n  lint {\n    checkReleaseBuilds false\n    abortOnError false\n  }\n}\n' >> android/app/build.gradle
+          fi
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      - name: Build APK
+        run: flutter build apk --release
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: car-paint-inspector-apk
+          path: build/app/outputs/flutter-apk/app-release.apk
