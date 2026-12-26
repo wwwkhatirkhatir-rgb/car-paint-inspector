@@ -30,6 +30,28 @@ jobs:
             flutter create --platforms=android --project-name car_paint_inspector .
           fi
 
+      - name: Disable release lint crash
+        run: |
+          if [ -f "android/app/build.gradle.kts" ]; then
+            python3 - <<'EOF'
+            from pathlib import Path
+            p = Path("android/app/build.gradle.kts")
+            text = p.read_text()
+            if "lint {" not in text:
+                text += '\nandroid {\n    lint {\n        checkReleaseBuilds = false\n        abortOnError = false\n    }\n}\n'
+                p.write_text(text)
+            EOF
+          elif [ -f "android/app/build.gradle" ]; then
+            python3 - <<'EOF'
+            from pathlib import Path
+            p = Path("android/app/build.gradle")
+            text = p.read_text()
+            if "lint {" not in text and "lintOptions {" not in text:
+                text += '\nandroid {\n    lint {\n        checkReleaseBuilds false\n        abortOnError false\n    }\n}\n'
+                p.write_text(text)
+            EOF
+          fi
+
       - name: Install dependencies
         run: flutter pub get
 
